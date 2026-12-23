@@ -393,7 +393,7 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
     }
 
     object_center <- object$fc |>
-      dplyr::filter(.data$type != "exclude", !grepl("title", .data$type)) |>
+      dplyr::filter(.data$end, .data$type != "exclude", !grepl("title", .data$type)) |>
       dplyr::group_by(.data$group) |>
       dplyr::summarise(
         center = unique(.data$x)
@@ -414,13 +414,10 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
       dplyr::filter(!is.na(.data$group)) |>
       dplyr::mutate(
         margins = purrr::pmap(list(.data$center, dplyr::lag(.data$center), dplyr::lead(.data$center)), function (x, xlag, xlead) {
-          if(is.na(xlag)) {
-            c(0, (x + xlead)/2)
-          }else if(is.na(xlead)) {
-            c((xlag + x)/2, 1)
-          } else {
-            c((xlag + x)/2, (x + xlead)/2)
-          }
+          c(
+            if(is.na(xlag)) 0 else (xlag + x)/2,
+            if(is.na(xlead)) 1 else (x + xlead)/2
+          )
         })
       ) |>
       dplyr::filter(!is.na(.data$nboxes)) |>
