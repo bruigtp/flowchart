@@ -300,5 +300,7 @@ CRAN release: 2025-11-26
 
 ## flowchart 1.0.1
 
+CRAN release: 2026-06-22
+
 - Fixed `bug` when using `sel_group` with
   [`fc_split()`](https://bruigtp.github.io/flowchart/reference/fc_split.md).
