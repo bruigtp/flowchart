@@ -9,6 +9,8 @@ coverage](https://codecov.io/gh/bruigtp/flowchart/branch/main/graph/badge.svg)](
 [![](https://cranlogs.r-pkg.org/badges/flowchart)](https://cran.r-project.org/package=flowchart)
   
 [![](https://cranlogs.r-pkg.org/badges/grand-total/flowchart)](https://cran.r-project.org/package=flowchart)
+[![DOI:
+10.5334/jors.649](https://img.shields.io/badge/DOI-10.5334%2Fjors.649-blue)](https://doi.org/10.5334/jors.649)
 
 ## Tidy Flowchart Generator
 
@@ -26,12 +28,14 @@ The package is available on CRAN:
 <https://cran.r-project.org/web/packages/flowchart/index.html>.
 
 ``` r
+
 install.packages("flowchart")
 ```
 
 We can download the development version from the github repository:
 
 ``` r
+
 # install.packages("remotes")
 remotes::install_github('bruigtp/flowchart')
 ```
@@ -49,7 +53,7 @@ Package: flowchart
 
 Type: Package
 
-Version: 0.9.0 (CRAN)
+Version: 1.0.0 (CRAN)
 
 Authors: Pau Satorra, João Carmezim, Natàlia Pallarès, Cristian Tebé,
 Kenneth A. Taylor.

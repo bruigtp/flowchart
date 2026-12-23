@@ -289,9 +289,26 @@ CRAN release: 2025-08-22
   [`fc_split()`](https://bruigtp.github.io/flowchart/dev/reference/fc_split.md)
   has also been updated for consistency.
 
-## flowchart (development version)
+## flowchart 1.0.0
+
+CRAN release: 2025-11-26
 
 - Fixed `bug` when drawing with two stacked flowcharts with
   `unite = TRUE`.
 
 - Created `print`, `summary` and `plot` S3 methods.
+
+## flowchart 1.0.1
+
+CRAN release: 2026-06-22
+
+- Fixed `bug` when using `sel_group` with
+  [`fc_split()`](https://bruigtp.github.io/flowchart/dev/reference/fc_split.md).
+
+## flowchart (development version)
+
+- Fixed a bug in
+  [`fc_split()`](https://bruigtp.github.io/flowchart/dev/reference/fc_split.md)
+  when a previous split had only one level
+  ([\#48](https://github.com/bruigtp/flowchart/issues/48);
+  [@M-Colley](https://github.com/M-Colley)).
