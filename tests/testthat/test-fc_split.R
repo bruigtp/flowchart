@@ -130,3 +130,54 @@ test_that("add title", {
   expect_equal(tail(fc$fc$text, 1), "Allocation")
 
 })
+
+test_that("positions boxes after a single-level split", {
+  d <- data.frame(A = "Y", B = rep(c("Y", "N"), 4))
+  fc <- as_fc(d, label = "All") |>
+    fc_split(var = "A") |>
+    fc_split(var = "B")
+
+  expect_equal(fc$fc$x[fc$fc$group %in% c("Y // N", "Y // Y")], c(0.25, 0.75))
+  expect_no_error(fc_draw(fc))
+
+  d_two <- data.frame(
+    G = c("G1", "G1", "G2", "G2"),
+    A = "Y",
+    B = rep(c("Y", "N"), 2)
+  )
+  fc_two <- as_fc(d_two, label = "All") |>
+    fc_split(var = "G") |>
+    fc_split(var = "A") |>
+    fc_split(var = "B")
+
+  expect_equal(
+    fc_two$fc$x[fc_two$fc$group %in% c("G1 // Y // N", "G1 // Y // Y", "G2 // Y // N", "G2 // Y // Y")],
+    c(0.125, 0.375, 0.625, 0.875)
+  )
+  expect_no_error(fc_draw(fc_two))
+})
+
+test_that("positions boxes across consecutive single-level splits and asymmetric branches", {
+  d <- data.frame(
+    G = c("G1", "G1", "G2", "G2"),
+    A = c("Y", "Y", "Y", "N"),
+    B = c("B1", "B2", "B1", "B2")
+  )
+  fc <- as_fc(d, label = "All") |>
+    fc_split(var = "G") |>
+    fc_split(var = "A") |>
+    fc_split(var = "B")
+
+  leaf_x <- fc$fc$x[fc$fc$end]
+  expect_false(anyNA(leaf_x))
+  expect_true(all(diff(sort(leaf_x)) > 0))
+  expect_no_error(fc_draw(fc))
+
+  fc_single <- as_fc(data.frame(A = "Y", B = "Z", C = c("C1", "C2"))) |>
+    fc_split(var = "A") |>
+    fc_split(var = "B") |>
+    fc_split(var = "C")
+
+  expect_equal(fc_single$fc$x[fc_single$fc$end], c(0.25, 0.75))
+  expect_no_error(fc_draw(fc_single))
+})
