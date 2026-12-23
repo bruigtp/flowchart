@@ -145,3 +145,7 @@
 # flowchart 1.0.1
 
 * Fixed `bug` when using `sel_group` with `fc_split()`. 
+
+# flowchart (development version)
+
+* Fixed a bug in `fc_split()` when a previous split had only one level (#48; @M-Colley).
