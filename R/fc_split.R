@@ -190,7 +190,8 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
 
   if(!inherits(object$data[[var]], "factor")) {
     object$data <- object$data |>
-      dplyr::mutate_at(var, as.factor)
+      #Levels from all the rows, because mutate_at() works within each group
+      dplyr::mutate_at(var, factor, levels = levels(as.factor(object$data[[var]])))
   }
 
   new_fc <- object$data |>
@@ -206,7 +207,7 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
 
   #In case the label is specified, change it in the text
   if(!is.null(label)) {
-    new_fc$label <- factor(new_fc$label, levels = unique(new_fc$label), labels = label)
+    new_fc$label <- factor(new_fc$label, levels = levels(droplevels(new_fc$label)), labels = label)
   }
 
   if(!is.null(attr(object$data, "groups"))) {
