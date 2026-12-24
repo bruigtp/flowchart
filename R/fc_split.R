@@ -277,28 +277,29 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
 
   if(is.expression(label) | is.expression(text_pattern)) {
 
+    #The text is built from all the boxes, not in each group
+    new_fc <- dplyr::ungroup(new_fc)
+
+    #Label of each box as an expression ("NA" for missing values)
+    label_exp <- c(as.expression(label), "NA")
+    label_box <- purrr::map(match(paste(new_fc$label), as.character(label_exp), nomatch = 0), ~as.expression(label_exp[[.]]))
+
     if(is.expression(text_pattern)) {
 
+      #The text of each box is parsed separately
       text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern)) |>
-        stringr::str_glue(.envir = rlang::as_environment(new_fc))
+        stringr::str_glue(.envir = rlang::as_environment(new_fc)) |>
+        purrr::map(\(x) tryCatch(parse(text = x)[[1]], error = \(e) as.character(x)))
 
-      text_pattern_exp <- tryCatch(
-        parse(text = text_pattern_exp),
-        error = \(e) {
-          list(as.character(text_pattern_exp))
-        })
-
-      #We have to consider the label in the environment not in the data
       new_fc <- new_fc |>
-        dplyr::mutate(text = purrr::map(dplyr::row_number(), ~substitute(atop(x, y), list(x = .env$label[[.]], y = text_pattern_exp[[.]]))))
+        dplyr::mutate(text = purrr::map2(label_box, text_pattern_exp, ~substitute(atop(x, y), list(x = .x[[1]], y = .y))))
 
     } else {
 
       text_pattern_exp <- gsub("\\{label\\}", "", text_pattern)
 
-      #We have to consider the label in the environment not in the data
       new_fc <- new_fc |>
-        dplyr::mutate(text = purrr::map(dplyr::row_number(), ~substitute(atop(x, y), list(x = .env$label[[.]], y = stringr::str_glue(text_pattern_exp)[[.]]))))
+        dplyr::mutate(text = purrr::map2(label_box, stringr::str_glue(text_pattern_exp), ~substitute(atop(x, y), list(x = .x[[1]], y = .y))))
 
     }
 
@@ -313,7 +314,7 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
 
   }
 
-  new_fc <- if(is.expression(label)) new_fc |> dplyr::mutate(label = list(label)) else new_fc |> dplyr::mutate(label = label)
+  new_fc <- if(is.expression(label)) new_fc |> dplyr::mutate(label = label_box) else new_fc |> dplyr::mutate(label = label)
 
   new_fc <- if(is.expression(text_pattern)) new_fc |> dplyr::mutate(text_pattern = list(text_pattern)) else new_fc |> dplyr::mutate(text_pattern = text_pattern)
 
