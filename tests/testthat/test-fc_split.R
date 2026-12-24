@@ -74,6 +74,19 @@ test_that("handles custom labels", {
   expect_match(result$fc$text[3], "Group B")
 })
 
+test_that("labels belong to their category when the first group lacks one", {
+  texts <- c("Yes\n1 (100.00%)", "No\n1 (50.00%)", "Yes\n1 (50.00%)")
+  df <- data.frame(g = c("A", "B", "B"), v = c("yes", "no", "yes"))
+
+  # Levels of a character variable are sorted
+  fc <- as_fc(df) |> fc_split(g) |> fc_split(v, label = c("No", "Yes"))
+  expect_equal(fc$fc$text[fc$fc$end], texts)
+
+  df$v <- factor(df$v, levels = c("no", "yes"))
+  fc <- as_fc(df) |> fc_split(g) |> fc_split(v, label = c("No", "Yes"))
+  expect_equal(fc$fc$text[fc$fc$end], texts)
+})
+
 test_that("handles title correctly", {
   fc <- as_fc(N = 10)
   result <- fc_split(fc, N = c(5,5), title = "Test Title")
