@@ -132,3 +132,25 @@ test_that("add title", {
   expect_equal(fc$fc$text[c(9, 12)], c("Follow-up", "Analysis"))
 
 })
+
+test_that("the filter finds local variables of the caller", {
+  run <- function(limit) {
+    as_fc(data.frame(a = 1:10)) |> fc_filter(a > limit)
+  }
+  expect_equal(run(3)$fc$n, c(10, 7))
+  expect_equal(run(3)$data$a, 4:10)
+})
+
+test_that("arguments of fc_filter() do not hide variables of the caller", {
+  run <- function(width) {
+    as_fc(data.frame(a = 1:10)) |> fc_filter(a > width)
+  }
+  expect_equal(run(3)$fc$n, c(10, 7))
+  expect_equal(run(3)$data$a, 4:10)
+})
+
+test_that("accepts a sel_group with an apostrophe", {
+  df <- data.frame(g = c("Crohn's", "Crohn's", "UC"), a = 1:3)
+  fc <- as_fc(df) |> fc_split(g) |> fc_filter(a > 1, sel_group = "Crohn's")
+  expect_equal(fc$data$a, 2:3)
+})

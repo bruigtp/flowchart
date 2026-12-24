@@ -69,6 +69,7 @@ fc_filter <- function(object, filter = NULL, N = NULL, label = NULL, text_patter
 
 fc_filter.fc <- function(object, filter = NULL, N = NULL, label = NULL, text_pattern = "{label}\n {n} ({perc}%)", perc_total = FALSE, show_exc = FALSE, direction_exc = "right", label_exc = "Excluded", text_pattern_exc = "{label}\n {n} ({perc}%)", sel_group = NULL, round_digits = 2, trim_trailing_zeros = FALSE, just = "center", text_color = "black", text_fs = 8, text_fface = 1, text_ffamily = NA, text_padding = 1, bg_fill = "white", border_color = "black", width = NA, height = NA, just_exc = "center", text_color_exc = "black", text_fs_exc = 6, text_fface_exc = 1, text_ffamily_exc = NA, text_padding_exc = 1, bg_fill_exc = "white", border_color_exc = "black", offset_exc = NULL, width_exc = NA, height_exc = NA, title = NULL, x_title = 0.1, text_color_title = "black", text_fs_title = 10, text_fface_title = 1, text_ffamily_title = NA, text_padding_title = 0.6, bg_fill_title = "#B3D1FF", border_color_title = "black", width_title = NA, height_title = NA) {
 
+  filter_quo <- rlang::enquo(filter)
   filter <- paste(deparse(substitute(filter)), collapse = "")
   filter <- gsub("  ", "", filter)
 
@@ -106,6 +107,7 @@ fc_filter.fc <- function(object, filter = NULL, N = NULL, label = NULL, text_pat
   if(filter == "NULL") {
     num <- length(grep("filter\\d+", names(object$data)))
     filter <- stringr::str_glue("filter{num + 1}")
+    filter_quo <- rlang::new_quosure(rlang::sym(as.character(filter)))
 
     if(is.null(attr(object$data, "groups"))) {
       if(length(N) > 1) {
@@ -194,10 +196,9 @@ fc_filter.fc <- function(object, filter = NULL, N = NULL, label = NULL, text_pat
   group0 <- names(attr(object$data, "groups"))
   group0 <- group0[group0 != ".rows"]
 
-  filter_to_parse <- filter
   new_fc <- object$data |>
     dplyr::summarise(
-      n = sum(rlang::eval_tidy(rlang::parse_expr(filter_to_parse)), na.rm = TRUE),
+      n = sum(!!filter_quo, na.rm = TRUE),
       N = dplyr::n()
     ) |>
     #Exclude zeros (when sel_group is used in a split previously)
@@ -573,21 +574,20 @@ fc_filter.fc <- function(object, filter = NULL, N = NULL, label = NULL, text_pat
   if(is.null(sel_group)) {
 
     object$data <- object$data |>
-      dplyr::filter(rlang::eval_tidy(rlang::parse_expr(filter_to_parse)))
+      dplyr::filter(!!filter_quo)
 
   } else {
 
     groups <- names(attr(object$data, "groups"))
     groups <- groups[groups != ".rows"]
 
-    filter_to_parse <- stringr::str_glue("{filter_to_parse} | temp_var_PauSatorra_12345 != '{sel_group}'")
     object$data <- object$data |>
       dplyr::ungroup() |>
       #Deal with missings from sel_group variables
       dplyr::mutate(dplyr::across(dplyr::all_of(groups), ~dplyr::case_when(is.na(.) & !grepl("sel_group$", dplyr::cur_column()) ~ "NA", .default = .))) |>
       dplyr::group_by(dplyr::across(dplyr::all_of(groups))) |>
       tidyr::unite("temp_var_PauSatorra_12345", dplyr::all_of(groups), sep = " // ", na.rm = TRUE, remove = FALSE) |>
-      dplyr::filter(rlang::eval_tidy(rlang::parse_expr(filter_to_parse))) |>
+      dplyr::filter((!!filter_quo) | .data$temp_var_PauSatorra_12345 != !!sel_group) |>
       dplyr::select(-"temp_var_PauSatorra_12345")
   }
 
