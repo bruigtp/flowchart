@@ -36,7 +36,25 @@ test_that("warns about default dimensions for vector formats", {
 
 test_that("warns about default dimensions for bitmap formats", {
   fc <- as_fc(N = 10) |> fc_draw()
-  expect_snapshot(fc_export(fc, "test.png", units = "in"), error = TRUE)
+  withr::local_dir(withr::local_tempdir())
+  expect_snapshot(fc_export(fc, "test.png", units = "in"))
+})
+
+test_that("default dimensions do not depend on units", {
+  fc <- as_fc(N = 10) |> fc_draw()
+  png <- withr::local_tempfile(fileext = ".png")
+  svg <- withr::local_tempfile(fileext = ".svg")
+
+  for (units in c("cm", "mm", "in")) {
+    suppressWarnings(suppressMessages(fc_export(fc, png, units = units)))
+    # The fifth and sixth integer of a PNG file are its width and height
+    size <- readBin(png, "integer", n = 6, endian = "big")[5:6]
+    expect_equal(size, c(600, 600), info = units)
+
+    suppressWarnings(suppressMessages(fc_export(fc, svg, units = units)))
+    # 6 inches are 432 points
+    expect_match(readLines(svg, 2)[2], "viewBox=\"0 0 432 432\"", info = units)
+  }
 })
 
 test_that("adds extension when format specified without one", {

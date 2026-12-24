@@ -68,8 +68,6 @@
       If `width` is missing for bitmap formats, default `width` is 600 pixels.
       Warning:
       If `height` is missing for bitmap formats, default `height` is 600 pixels.
-      Error:
-      ! One or both dimensions exceed the maximum (50000px).
-      - Use `options(ragg.max_dim = ...)` to change the max
-        Warning: May cause the R session to crash
+    Message
+      The function `ragg::agg_png()` is used to export the flowchart.
 

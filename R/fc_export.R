@@ -116,20 +116,6 @@ fc_export.fc <- function(object, filename, path = NULL, format = NULL, width = N
     if (!(units %in% units_conv)) {
       cli::cli_abort("Invalid units for vector formats. Units must be {.or {.val in}, {.val cm}, or {.val mm}}.")
     }
-    # Set default dimensions if missing width in inches and alert user if they specified different unit type
-    if (is.na(width)) {
-      width <- 6
-      if (units != "in") {
-        cli::cli_warn("If {.arg width} is missing for vector formats ({.val svg}, {.val pdf}), default {.arg width} is 6 inches.")
-      }
-    }
-    # Set default dimensions if missing height in inches and alert user if they specified different unit type
-    if (is.na(height)) {
-      height <- 6
-      if (units != "in") {
-        cli::cli_warn("If {.arg height} is missing for vector formats ({.val svg}, {.val pdf}), default {.arg height} is 6 inches.")
-      }
-    }
     # Convert units to inches if necessary
     width_in <- switch(units,
                        "in" = width,
@@ -139,6 +125,20 @@ fc_export.fc <- function(object, filename, path = NULL, format = NULL, width = N
                         "in" = height,
                         "cm" = height / 2.54,
                         "mm" = height / 25.4)
+    # Set default dimensions if missing width in inches and alert user if they specified different unit type
+    if (is.na(width)) {
+      width_in <- 6
+      if (units != "in") {
+        cli::cli_warn("If {.arg width} is missing for vector formats ({.val svg}, {.val pdf}), default {.arg width} is 6 inches.")
+      }
+    }
+    # Set default dimensions if missing height in inches and alert user if they specified different unit type
+    if (is.na(height)) {
+      height_in <- 6
+      if (units != "in") {
+        cli::cli_warn("If {.arg height} is missing for vector formats ({.val svg}, {.val pdf}), default {.arg height} is 6 inches.")
+      }
+    }
 
     #Set arguments
     dev.arg <- list(filename = filename,
@@ -170,15 +170,23 @@ fc_export.fc <- function(object, filename, path = NULL, format = NULL, width = N
     if (!(units %in% units_conv)) {
       cli::cli_abort("The {.arg units} for bitmap formats must be {.val in}, {.val cm}, {.val mm}, or {.val px}.")
     }
+    # Convert units to pixels if necessary
+    px_per_unit <- switch(units,
+                          "px" = 1,
+                          "in" = res,
+                          "cm" = res / 2.54,
+                          "mm" = res / 25.4)
+    width_px <- width * px_per_unit
+    height_px <- height * px_per_unit
     # Set default dimensions if missing
     if (is.na(width)) {
-      width <- 600
+      width_px <- 600
       if (units != "px") {
         cli::cli_warn("If {.arg width} is missing for bitmap formats, default {.arg width} is 600 pixels.")
       }
     }
     if (is.na(height)) {
-      height <- 600
+      height_px <- 600
       if (units != "px") {
         cli::cli_warn("If {.arg height} is missing for bitmap formats, default {.arg height} is 600 pixels.")
       }
@@ -217,9 +225,9 @@ fc_export.fc <- function(object, filename, path = NULL, format = NULL, width = N
     }
 
     dev.arg <- list(filename = filename,
-                    width = width,
-                    height = height,
-                    units = units,
+                    width = width_px,
+                    height = height_px,
+                    units = "px",
                     res = res)
 
     dev.arg <- utils::modifyList(dev.arg, list(...))
