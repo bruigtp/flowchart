@@ -104,6 +104,27 @@ test_that("change label of the excluded box", {
   )
 })
 
+test_that("expressions show the numbers of each group", {
+  df <- data.frame(
+    g = c("A", "A", "A", "B", "B", "B", "B", "B"),
+    v = c("no", "yes", "yes", "no", "no", "yes", "yes", "yes")
+  )
+  grouped <- as_fc(df) |> fc_split(g)
+
+  # Second argument of the atop() call that is drawn in each box
+  numbers <- function(fc, type) {
+    vapply(fc$fc$text[fc$fc$type == type], function(x) paste(x[[3]]), "")
+  }
+
+  fc <- fc_filter(grouped, v == "yes", label = expression(alpha), label_exc = expression(beta), show_exc = TRUE)
+  expect_equal(numbers(fc, "filter"), c("2 (66.67%)", "3 (60.00%)"))
+  expect_equal(numbers(fc, "exclude"), c("1 (33.33%)", "2 (40.00%)"))
+
+  fc <- fc_filter(grouped, v == "yes", text_pattern = expression("{n}"), text_pattern_exc = expression("{n}"), show_exc = TRUE)
+  expect_equal(numbers(fc, "filter"), c("2", "3"))
+  expect_equal(numbers(fc, "exclude"), c("1", "2"))
+})
+
 test_that("trimming trailing zeros", {
 
   fc1 <- as_fc(N = 100) |>

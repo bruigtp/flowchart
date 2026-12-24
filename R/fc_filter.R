@@ -273,24 +273,20 @@ fc_filter.fc <- function(object, filter = NULL, N = NULL, label = NULL, text_pat
 
     if(is.expression(text_pattern)) {
 
+      #The text of each box is parsed separately
       text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern)) |>
-        stringr::str_glue(.envir = rlang::as_environment(new_fc))
-
-      text_pattern_exp <- tryCatch(
-        parse(text = text_pattern_exp),
-        error = \(e) {
-          list(as.character(text_pattern_exp))
-        })
+        stringr::str_glue(.envir = rlang::as_environment(new_fc)) |>
+        purrr::map(\(x) tryCatch(parse(text = x)[[1]], error = \(e) as.character(x)))
 
       new_fc <- new_fc |>
-        dplyr::mutate(text = list(substitute(atop(x, y), list(x = label[[1]], y = text_pattern_exp[[1]]))))
+        dplyr::mutate(text = purrr::map(text_pattern_exp, ~substitute(atop(x, y), list(x = label[[1]], y = .))))
 
     } else {
 
       text_pattern_exp <- gsub("\\{label\\}", "", text_pattern)
 
       new_fc <- new_fc |>
-        dplyr::mutate(text = list(substitute(atop(x, y), list(x = label[[1]], y = stringr::str_glue(text_pattern_exp)))))
+        dplyr::mutate(text = purrr::map(stringr::str_glue(text_pattern_exp), ~substitute(atop(x, y), list(x = label[[1]], y = .))))
 
     }
 
@@ -465,24 +461,20 @@ fc_filter.fc <- function(object, filter = NULL, N = NULL, label = NULL, text_pat
 
       if(is.expression(text_pattern_exc)) {
 
+        #The text of each box is parsed separately
         text_pattern_exc_exp <- gsub("\\{label\\}", "", as.character(text_pattern_exc)) |>
-          stringr::str_glue(.envir = rlang::as_environment(new_fc2))
-
-        text_pattern_exc_exp <- tryCatch(
-          parse(text = text_pattern_exc_exp),
-          error = \(e) {
-            list(as.character(text_pattern_exc_exp))
-          })
+          stringr::str_glue(.envir = rlang::as_environment(new_fc2)) |>
+          purrr::map(\(x) tryCatch(parse(text = x)[[1]], error = \(e) as.character(x)))
 
         new_fc2 <- new_fc2 |>
-          dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_exc[[1]], y = text_pattern_exc_exp[[1]]))))
+          dplyr::mutate(text = purrr::map(text_pattern_exc_exp, ~substitute(atop(x, y), list(x = label_exc[[1]], y = .))))
 
       } else {
 
         text_pattern_exc_exp <- gsub("\\{label\\}", "", text_pattern_exc)
 
         new_fc2 <- new_fc2 |>
-          dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_exc[[1]], y = stringr::str_glue(text_pattern_exc_exp)))))
+          dplyr::mutate(text = purrr::map(stringr::str_glue(text_pattern_exc_exp), ~substitute(atop(x, y), list(x = label_exc[[1]], y = .))))
 
       }
 

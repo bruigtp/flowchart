@@ -102,6 +102,37 @@ test_that("preserves styling parameters", {
   expect_equal(unique(new_boxes$border_color), "blue")
 })
 
+test_that("expressions in label and text_pattern belong to their box", {
+  # Both arguments of the atop() call that is drawn in each box
+  boxes <- function(fc) {
+    vapply(fc$fc$text[fc$fc$end], function(x) paste(x[[2]], x[[3]]), "")
+  }
+
+  df <- data.frame(
+    g = c("A", "A", "A", "B", "B", "B"),
+    v = factor(c("no", "yes", "yes", "yes", "yes", "yes"))
+  )
+  grouped <- as_fc(df) |> fc_split(g)
+
+  fc <- fc_split(grouped, v, text_pattern = expression("{n}"))
+  expect_equal(boxes(fc), c("no 1", "yes 2", "yes 3"))
+
+  fc <- fc_split(grouped, v, text_pattern = expression("{n} ({perc}%)"))
+  expect_equal(boxes(fc), c("no 1 (33.33%)", "yes 2 (66.67%)", "yes 3 (100.00%)"))
+
+  fc <- fc_split(grouped, v, label = expression(alpha, beta))
+  expect_equal(boxes(fc), c("alpha 1 (33.33%)", "beta 2 (66.67%)", "beta 3 (100.00%)"))
+  expect_equal(fc$fc$x, fc_split(grouped, v, label = c("alpha", "beta"))$fc$x)
+  expect_equal(boxes(fc_theme(fc, text_pattern = expression("{n}"))), c("alpha 1", "beta 2", "beta 3"))
+
+  # A level without rows, a repeated label and a missing value
+  df <- data.frame(v = factor(c("b", "c", "c", "d", NA), levels = c("a", "b", "c", "d")))
+  fc <- as_fc(df) |> fc_split(v, text_pattern = expression("{n}"))
+  expect_equal(boxes(fc), c("b 1", "c 2", "d 1", "NA 1"))
+  fc <- as_fc(df) |> fc_split(v, label = expression(beta, gamma, beta), text_pattern = "{n}")
+  expect_equal(boxes(fc), c("beta 1", "gamma 2", "beta 1", "NA 1"))
+})
+
 
 test_that("trimming trailing zeros", {
 
