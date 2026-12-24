@@ -131,6 +131,16 @@ test_that("add title", {
 
 })
 
+test_that("perc_total ignores the title of the previous boxes", {
+  perc <- function(a) {
+    fc <- as_fc(data.frame(a = a), title = "Start") |> fc_split(a, perc_total = TRUE)
+    fc$fc$perc[fc$fc$type == "split"]
+  }
+
+  expect_equal(perc(c("x", "x", "x", "y")), c("75.00", "25.00"))
+  expect_equal(perc(c("x", "x", "y", "z")), c("50.00", "25.00", "25.00"))
+})
+
 test_that("positions boxes after a single-level split", {
   d <- data.frame(A = "Y", B = rep(c("Y", "N"), 4))
   fc <- as_fc(d, label = "All") |>

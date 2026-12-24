@@ -234,7 +234,7 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
   if(perc_total) {
     N_total <- unique(
       object$fc |>
-        dplyr::filter(.data$y == max(.data$y)) |>
+        dplyr::filter(.data$y == max(.data$y), !grepl("title", .data$type)) |>
         dplyr::pull("N")
     )
     new_fc <- new_fc |>
