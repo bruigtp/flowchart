@@ -93,3 +93,16 @@ test_that("don't modify flowchart", {
   expect_equal(fc$fc, result$fc)
   expect_s3_class(result, "fc")
 })
+
+test_that("modifies merged and stacked flowcharts", {
+  fc1 <- as_fc(N = 10) |> fc_filter(N = 8, label = "a")
+  fc2 <- as_fc(N = 20) |> fc_split(N = c(5, 15), label = c("b", "c"))
+
+  for (combined in list(fc_merge(list(fc1, fc2)), fc_stack(list(fc1, fc2)))) {
+    result <- fc_theme(combined, bg_fill = "red", text_pattern_init = "{n} rows")
+    expect_equal(unlist(purrr::map(result$fc, "bg_fill")), rep("red", 5))
+    expect_equal(result$fc[[2]]$text[[1]], "20 rows")
+    expect_equal(result$fc[[1]]$x, combined$fc[[1]]$x)
+    expect_equal(result$data, combined$data)
+  }
+})

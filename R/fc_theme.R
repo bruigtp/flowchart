@@ -56,6 +56,20 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
 
 fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text_pattern_exc = NULL, just = NULL, text_color = NULL, text_fs = NULL, text_fface = NULL, text_ffamily = NULL, text_padding = NULL, bg_fill = NULL, border_color = NULL, width = NULL, height = NULL, just_exc = NULL, text_color_exc = NULL, text_fs_exc = NULL, text_fface_exc = NULL, text_ffamily_exc = NULL, text_padding_exc = NULL, bg_fill_exc = NULL, border_color_exc = NULL, width_exc = NULL, height_exc = NULL, text_color_title = NULL, text_fs_title = NULL, text_fface_title = NULL, text_ffamily_title = NULL, text_padding_title = NULL, bg_fill_title = NULL, border_color_title = NULL, width_title = NULL, height_title = NULL) {
 
+  #Merged and stacked flowcharts hold a list of flowcharts: modify each of them
+  if(!tibble::is_tibble(object$fc)) {
+
+    args <- mget(setdiff(names(formals()), "object"))
+
+    object$fc <- purrr::map(object$fc, function(x) {
+      object$fc <- x
+      do.call(fc_theme, c(list(object), args))$fc
+    })
+
+    return(object)
+
+  }
+
   #Change text patterns:
 
   #In all boxes (except init, exc and titles)

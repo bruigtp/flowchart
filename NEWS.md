@@ -149,3 +149,5 @@
 # flowchart (development version)
 
 * Fixed a bug in `fc_split()` when a previous split had only one level (#48; @M-Colley).
+
+* Fixed `fc_theme()` failing on merged and stacked flowcharts.
