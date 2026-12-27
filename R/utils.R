@@ -386,3 +386,51 @@ format_percentage <- function(value, round_digits, trim_trailing_zeros) {
     return(prettyNum(rounded_perc, nsmall = round_digits))
   }
 }
+
+#' @title pluralize_label
+#' @description Pluralizes `{?` markers inside character labels implicitly against `n`,
+#'   leaving labels without `{?` untouched.
+#'
+#' @param label Character vector of box labels (scalar or matching `nrow(data)`).
+#' @param data Data frame or tibble containing box variables (`n`, `N`, `perc`, and any grouping columns).
+#' @param envir Enclosing environment for evaluating expressions in `label`.
+#' @keywords internal
+#' @noRd
+pluralize_label <- function(label, data, envir = parent.frame()) {
+  force(envir)
+  n_rows <- nrow(data)
+  if (length(label) == 1L && n_rows > 1L) {
+    label <- rep(label, n_rows)
+  }
+
+  purrr::map_chr(seq_len(n_rows), function(i) {
+    lbl <- label[[i]]
+    if (is.character(lbl) && !is.na(lbl) && grepl("\\{\\?", lbl)) {
+      row_env <- rlang::as_environment(as.list(data[i, , drop = FALSE]), parent = envir)
+      lbl <- as.character(cli::pluralize(paste0("{cli::qty(n)}", lbl), .envir = row_env))
+    }
+    lbl
+  })
+}
+
+#' @title pluralize_text
+#' @description Evaluates a box text template with `cli::pluralize()` row by row,
+#'   pluralizing any `{?` markers inside `label` implicitly against `n`.
+#'
+#' @param pattern Character template for box text.
+#' @param data Data frame or tibble containing `n`, `N`, and `perc` columns.
+#' @param label Character vector of box labels (scalar or matching `nrow(data)`).
+#' @param envir Enclosing environment for evaluating expressions in `pattern` and `label`.
+#' @keywords internal
+#' @noRd
+pluralize_text <- function(pattern, data, label, envir = parent.frame()) {
+  force(envir)
+  n_rows <- nrow(data)
+  labels <- pluralize_label(label, data = data, envir = envir)
+
+  purrr::map_chr(seq_len(n_rows), function(i) {
+    row_env <- rlang::as_environment(as.list(data[i, , drop = FALSE]), parent = envir)
+    row_env$label <- labels[[i]]
+    as.character(cli::pluralize(pattern, .envir = row_env))
+  })
+}
