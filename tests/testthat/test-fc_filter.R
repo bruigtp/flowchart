@@ -132,3 +132,50 @@ test_that("add title", {
   expect_equal(fc$fc$text[c(9, 12)], c("Follow-up", "Analysis"))
 
 })
+
+test_that("supports cli pluralization in filter and exclude boxes", {
+  fc_one <- as_fc(N = 10, label = "patient{?s} enrolled", text_pattern = "{N} {label}") |>
+    fc_filter(N = 9, label = "included", show_exc = TRUE, label_exc = "patient{?s} had deviation")
+  fc_zero <- as_fc(N = 10) |>
+    fc_filter(N = 10, show_exc = TRUE, label_exc = "{?no/one/many} patient{?s} had deviation")
+  fc_many <- safo |>
+    as_fc(label = "patient{?s} enrolled", text_pattern = "{N} {label}") |>
+    fc_filter(
+      itt == "Yes",
+      label = "included in the ITT population",
+      show_exc = TRUE,
+      label_exc = "patient{?s} had deviation"
+    )
+  fc_pat <- as_fc(N = 10) |>
+    fc_filter(N = 1, text_pattern = "{n} patient{?s} ({perc}%)")
+  fc_grouped <- as_fc(N = 6) |>
+    fc_split(N = c(2, 4)) |>
+    fc_filter(
+      N = c(1, 2),
+      label = "patient{?s} kept",
+      show_exc = TRUE,
+      label_exc = "patient{?s} excluded"
+    )
+
+  expect_equal(fc_one$fc$text[1], "10 patients enrolled")
+  expect_equal(fc_one$fc$text[3], "patient had deviation\n1 (10.00%)")
+  expect_equal(fc_zero$fc$text[3], "no patients had deviation\n0 (0.00%)")
+  expect_equal(fc_many$fc$text[1], "925 patients enrolled")
+  expect_equal(fc_many$fc$text[3], "patients had deviation\n711 (76.86%)")
+  expect_equal(fc_pat$fc$text[2], "1 patient (10.00%)")
+  expect_equal(fc_grouped$fc$text[fc_grouped$fc$type == "filter"], c("patient kept\n1 (50.00%)", "patients kept\n2 (50.00%)"))
+  expect_equal(fc_grouped$fc$text[fc_grouped$fc$type == "exclude"], c("patient excluded\n1 (50.00%)", "patients excluded\n2 (50.00%)"))
+  expect_no_error(fc_draw(fc_many))
+
+  fc_expr <- as_fc(N = 10) |>
+    fc_filter(
+      N = 1,
+      label = "patient{?s} kept",
+      text_pattern = expression(paste("{label}", bold("{n}"))),
+      show_exc = TRUE,
+      label_exc = "patient{?s} excluded",
+      text_pattern_exc = expression(paste("{label}", bold("{n}")))
+    )
+  expect_equal(fc_expr$fc$text[[2]], rlang::expr(atop("patient kept", paste("", bold("1")))))
+  expect_equal(fc_expr$fc$text[[3]], rlang::expr(atop("patients excluded", paste("", bold("9")))))
+})

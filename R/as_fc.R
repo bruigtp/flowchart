@@ -84,7 +84,7 @@ as_fc <- function(.data = NULL, N = NULL, label = "Initial dataframe", text_patt
       if(is.expression(text_pattern)) {
 
         text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern)) |>
-          stringr::str_glue(.envir = rlang::as_environment(new_fc))
+          pluralize_text(data = new_fc, label = "")
 
         text_pattern_exp <- tryCatch(
           parse(text = text_pattern_exp),
@@ -92,22 +92,25 @@ as_fc <- function(.data = NULL, N = NULL, label = "Initial dataframe", text_patt
             list(as.character(text_pattern_exp))
           })
 
+        lbl_val <- if (is.character(label)) pluralize_label(label, data = new_fc) else label
         new_fc <- new_fc |>
-          dplyr::mutate(text = list(substitute(atop(x, y), list(x = label[[1]], y = text_pattern_exp[[1]]))))
+          dplyr::mutate(text = list(substitute(atop(x, y), list(x = lbl_val[[1]], y = text_pattern_exp[[1]]))))
 
       } else {
 
         text_pattern_exp <- gsub("\\{label\\}", "", text_pattern)
+        text_pattern_val <- pluralize_text(text_pattern_exp, data = new_fc, label = "")
 
         new_fc <- new_fc |>
-          dplyr::mutate(text = list(substitute(atop(x, y), list(x = label[[1]], y = stringr::str_glue(text_pattern_exp)))))
+          dplyr::mutate(text = list(substitute(atop(x, y), list(x = label[[1]], y = text_pattern_val))))
 
       }
 
     } else if(is.character(label) & is.character(text_pattern)) {
 
+      text_val <- pluralize_text(text_pattern, data = new_fc, label = label)
       new_fc <- new_fc |>
-        dplyr::mutate(text = as.character(stringr::str_glue(text_pattern)))
+        dplyr::mutate(text = text_val)
 
     } else {
 

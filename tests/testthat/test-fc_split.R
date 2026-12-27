@@ -181,3 +181,57 @@ test_that("positions boxes across consecutive single-level splits and asymmetric
   expect_equal(fc_single$fc$x[fc_single$fc$end], c(0.25, 0.75))
   expect_no_error(fc_draw(fc_single))
 })
+
+test_that("supports cli pluralization across split boxes", {
+  fc <- as_fc(N = 6) |>
+    fc_split(N = c(1, 5), label = c("patient{?s} A", "patient{?s} B"), text_pattern = "{n} {label}")
+
+  expect_equal(fc$fc$text[2:3], c("1 patient A", "5 patients B"))
+
+  d_sym <- data.frame(
+    G = c("G1", "G1", "G2", "G2", "G2"),
+    B = c("B1", "B2", "B1", "B2", "B2")
+  )
+  fc_grp_col <- as_fc(d_sym) |>
+    fc_split(var = "G") |>
+    fc_split(var = "B", text_pattern = "{G}: {label} ({n})")
+  expect_equal(
+    fc_grp_col$fc$text[fc_grp_col$fc$type == "split" & grepl(" // ", fc_grp_col$fc$group)],
+    c("G1: B1 (1)", "G1: B2 (1)", "G2: B1 (1)", "G2: B2 (2)")
+  )
+
+  fc_grp_expr_lbl <- as_fc(d_sym) |>
+    fc_split(var = "G") |>
+    fc_split(var = "B", label = expression(alpha, beta))
+  expr_rows <- fc_grp_expr_lbl$fc$text[fc_grp_expr_lbl$fc$type == "split" & grepl(" // ", fc_grp_expr_lbl$fc$group)]
+  expect_equal(expr_rows[[1]], rlang::expr(atop(alpha, "1 (50.00%)")))
+  expect_equal(expr_rows[[2]], rlang::expr(atop(beta, "1 (50.00%)")))
+  expect_equal(expr_rows[[3]], rlang::expr(atop(alpha, "1 (33.33%)")))
+  expect_equal(expr_rows[[4]], rlang::expr(atop(beta, "2 (66.67%)")))
+
+  d_asym <- data.frame(
+    G = c("G1", "G1", "G2", "G2"),
+    B = c("B1", "B2", "B2", "B2")
+  )
+  fc_asym <- as_fc(d_asym) |>
+    fc_split(var = "G") |>
+    fc_split(var = "B", label = c("arm{?s} 1", "arm{?s} 2"), text_pattern = "{n} {label}")
+  expect_equal(
+    fc_asym$fc$text[fc_asym$fc$type == "split" & grepl(" // ", fc_asym$fc$group)],
+    c("1 arm 1", "1 arm 2", "2 arms 2")
+  )
+
+  fc_asym_expr <- as_fc(d_asym) |>
+    fc_split(var = "G") |>
+    fc_split(var = "B", label = c("arm{?s} 1", "arm{?s} 2"), text_pattern = expression(paste("{label}", bold("{n}"))))
+  asym_expr_rows <- fc_asym_expr$fc$text[fc_asym_expr$fc$type == "split" & grepl(" // ", fc_asym_expr$fc$group)]
+  expect_equal(asym_expr_rows[[1]], rlang::expr(atop("arm 1", paste("", bold("1")))))
+  expect_equal(asym_expr_rows[[2]], rlang::expr(atop("arm 2", paste("", bold("1")))))
+  expect_equal(asym_expr_rows[[3]], rlang::expr(atop("arms 2", paste("", bold("2")))))
+
+  fc_expr <- as_fc(N = 6) |>
+    fc_split(N = c(1, 5), label = c("patient{?s} A", "patient{?s} B"), text_pattern = expression(paste("{label}", bold("{n} patient{?s}"))))
+
+  expect_equal(fc_expr$fc$text[[2]], rlang::expr(atop("patient A", paste("", bold("1 patient")))))
+  expect_equal(fc_expr$fc$text[[3]], rlang::expr(atop("patients B", paste("", bold("5 patients")))))
+})

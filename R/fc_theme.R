@@ -74,7 +74,7 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
         if(is.expression(text_pattern)) {
 
           text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern)) |>
-            stringr::str_glue(.envir = rlang::as_environment(object$fc[i, ]))
+            pluralize_text(data = object$fc[i, ], label = "")
 
           text_pattern_exp <- tryCatch(
             parse(text = text_pattern_exp),
@@ -86,22 +86,25 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
             object$fc$text <- list(object$fc$text)
           }
 
+          lbl_val <- if (is.character(label_all)) pluralize_label(label_all, data = object$fc[i, ]) else label_all
           object$fc[i, ] <- object$fc[i, ] |>
-            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_all[[1]], y = text_pattern_exp[[1]]))))
+            dplyr::mutate(text = list(substitute(atop(x, y), list(x = lbl_val[[1]], y = text_pattern_exp[[1]]))))
 
         } else {
 
           text_pattern_exp <- gsub("\\{label\\}", "", text_pattern)
+          text_pattern_val <- pluralize_text(text_pattern_exp, data = object$fc[i, ], label = "")
 
           object$fc[i, ] <- object$fc[i, ] |>
-            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_all[[1]], y = stringr::str_glue(text_pattern_exp)))))
+            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_all[[1]], y = text_pattern_val))))
 
         }
 
       } else if(is.character(label_all) & is.character(text_pattern)) {
 
+        text_val <- pluralize_text(text_pattern, data = object$fc[i, ], label = label_all)
         object$fc[i, ] <- object$fc[i, ] |>
-          dplyr::mutate(text = as.character(stringr::str_glue(text_pattern)))
+          dplyr::mutate(text = text_val)
 
       } else {
 
@@ -129,7 +132,7 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
         if(is.expression(text_pattern_init)) {
 
           text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern_init)) |>
-            stringr::str_glue(.envir = rlang::as_environment(object$fc[i, ]))
+            pluralize_text(data = object$fc[i, ], label = "")
 
           text_pattern_exp <- tryCatch(
             parse(text = text_pattern_exp),
@@ -141,22 +144,25 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
             object$fc$text <- list(object$fc$text)
           }
 
+          lbl_val <- if (is.character(label_init)) pluralize_label(label_init, data = object$fc[i, ]) else label_init
           object$fc[i, ] <- object$fc[i, ] |>
-            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_init[[1]], y = text_pattern_exp[[1]]))))
+            dplyr::mutate(text = list(substitute(atop(x, y), list(x = lbl_val[[1]], y = text_pattern_exp[[1]]))))
 
         } else {
 
           text_pattern_exp <- gsub("\\{label\\}", "", text_pattern_init)
+          text_pattern_val <- pluralize_text(text_pattern_exp, data = object$fc[i, ], label = "")
 
           object$fc[i, ] <- object$fc[i, ] |>
-            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_init[[1]], y = stringr::str_glue(text_pattern_exp)))))
+            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_init[[1]], y = text_pattern_val))))
 
         }
 
       } else if(is.character(label_init) & is.character(text_pattern_init)) {
 
+        text_val <- pluralize_text(text_pattern_init, data = object$fc[i, ], label = label_init)
         object$fc[i, ] <- object$fc[i, ] |>
-          dplyr::mutate(text = as.character(stringr::str_glue(text_pattern_init)))
+          dplyr::mutate(text = text_val)
 
       } else {
 
@@ -184,7 +190,7 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
         if(is.expression(text_pattern_exc)) {
 
           text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern_exc)) |>
-            stringr::str_glue(.envir = rlang::as_environment(object$fc[i, ]))
+            pluralize_text(data = object$fc[i, ], label = "")
 
           text_pattern_exp <- tryCatch(
             parse(text = text_pattern_exp),
@@ -196,22 +202,25 @@ fc_theme <- function(object, text_pattern = NULL, text_pattern_init = NULL, text
             object$fc$text <- list(object$fc$text)
           }
 
+          lbl_val <- if (is.character(label_exc)) pluralize_label(label_exc, data = object$fc[i, ]) else label_exc
           object$fc[i, ] <- object$fc[i, ] |>
-            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_exc[[1]], y = text_pattern_exp[[1]]))))
+            dplyr::mutate(text = list(substitute(atop(x, y), list(x = lbl_val[[1]], y = text_pattern_exp[[1]]))))
 
         } else {
 
           text_pattern_exp <- gsub("\\{label\\}", "", text_pattern_exc)
+          text_pattern_val <- pluralize_text(text_pattern_exp, data = object$fc[i, ], label = "")
 
           object$fc[i, ] <- object$fc[i, ] |>
-            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_exc[[1]], y = stringr::str_glue(text_pattern_exp)))))
+            dplyr::mutate(text = list(substitute(atop(x, y), list(x = label_exc[[1]], y = text_pattern_val))))
 
         }
 
       } else if(is.character(label_exc) & is.character(text_pattern_exc)) {
 
+        text_val <- pluralize_text(text_pattern_exc, data = object$fc[i, ], label = label_exc)
         object$fc[i, ] <- object$fc[i, ] |>
-          dplyr::mutate(text = as.character(stringr::str_glue(text_pattern_exc)))
+          dplyr::mutate(text = text_val)
 
       } else {
 

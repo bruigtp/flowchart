@@ -77,3 +77,20 @@ test_that("add title", {
   expect_equal(tail(fc$fc$text, 1), "Enrollment")
 
 })
+
+test_that("supports cli pluralization in label and text_pattern", {
+  fc_one <- as_fc(N = 1, label = "patient{?s} enrolled", text_pattern = "{N} {label}")
+  fc_many <- as_fc(N = 5, label = "patient{?s} enrolled", text_pattern = "{N} {label}")
+  fc_pat <- as_fc(N = 1, text_pattern = "{N} patient{?s}")
+  fc_literal <- as_fc(N = 2, label = "Cohort {A}")
+  fc_expr_one <- as_fc(N = 1, label = "patient{?s} enrolled", text_pattern = expression(paste("{label}", bold("{N}"))))
+  fc_expr_many <- as_fc(N = 3, label = "patient{?s} enrolled", text_pattern = expression(paste("{label}", bold("{N}"))))
+
+  expect_equal(fc_one$fc$text, "1 patient enrolled")
+  expect_equal(fc_one$fc$label, "patient{?s} enrolled")
+  expect_equal(fc_many$fc$text, "5 patients enrolled")
+  expect_equal(fc_pat$fc$text, "1 patient")
+  expect_equal(fc_literal$fc$text, "Cohort {A}\n2")
+  expect_equal(fc_expr_one$fc$text[[1]], rlang::expr(atop("patient enrolled", paste("", bold("1")))))
+  expect_equal(fc_expr_many$fc$text[[1]], rlang::expr(atop("patients enrolled", paste("", bold("3")))))
+})

@@ -279,33 +279,52 @@ fc_split.fc <- function(object, var = NULL, N = NULL, label = NULL, text_pattern
 
     if(is.expression(text_pattern)) {
 
-      text_pattern_exp <- gsub("\\{label\\}", "", as.character(text_pattern)) |>
-        stringr::str_glue(.envir = rlang::as_environment(new_fc))
-
-      text_pattern_exp <- tryCatch(
-        parse(text = text_pattern_exp),
-        error = \(e) {
-          list(as.character(text_pattern_exp))
-        })
+      text_pattern_raw <- gsub("\\{label\\}", "", as.character(text_pattern))
+      env <- environment()
 
       #We have to consider the label in the environment not in the data
       new_fc <- new_fc |>
-        dplyr::mutate(text = purrr::map(dplyr::row_number(), ~substitute(atop(x, y), list(x = .env$label[[.]], y = text_pattern_exp[[.]]))))
+        dplyr::mutate(
+          text = {
+            pk <- dplyr::pick(dplyr::everything())
+            cg <- dplyr::cur_group()
+            grp_data <- if (ncol(cg) > 0L && nrow(pk) > 0L) dplyr::bind_cols(cg[rep(1L, nrow(pk)), , drop = FALSE], pk) else pk
+            tp_exp <- pluralize_text(text_pattern_raw, data = grp_data, label = "", envir = env)
+            tp_parsed <- tryCatch(
+              parse(text = tp_exp),
+              error = \(e) as.list(tp_exp)
+            )
+            lbl_vals <- if (is.character(.env$label)) {
+              pluralize_label(as.character(.data$label), data = grp_data, envir = env)
+            } else {
+              .env$label
+            }
+            purrr::map(dplyr::row_number(), ~substitute(atop(x, y), list(x = lbl_vals[[.]], y = tp_parsed[[.]])))
+          }
+        )
 
     } else {
 
       text_pattern_exp <- gsub("\\{label\\}", "", text_pattern)
+      env <- environment()
 
       #We have to consider the label in the environment not in the data
       new_fc <- new_fc |>
-        dplyr::mutate(text = purrr::map(dplyr::row_number(), ~substitute(atop(x, y), list(x = .env$label[[.]], y = stringr::str_glue(text_pattern_exp)[[.]]))))
+        dplyr::mutate(
+          text = {
+            pk <- dplyr::pick(dplyr::everything())
+            cg <- dplyr::cur_group()
+            grp_data <- if (ncol(cg) > 0L && nrow(pk) > 0L) dplyr::bind_cols(cg[rep(1L, nrow(pk)), , drop = FALSE], pk) else pk
+            tp_val <- pluralize_text(text_pattern_exp, data = grp_data, label = "", envir = env)
+            purrr::map(dplyr::row_number(), ~substitute(atop(x, y), list(x = .env$label[[.]], y = tp_val[[.]])))
+          }
+        )
 
     }
 
   } else if(is.character(label) & is.character(text_pattern)) {
 
-    new_fc <- new_fc |>
-      dplyr::mutate(text = as.character(stringr::str_glue(text_pattern)))
+    new_fc$text <- pluralize_text(text_pattern, data = new_fc, label = as.character(new_fc$label))
 
   } else {
 

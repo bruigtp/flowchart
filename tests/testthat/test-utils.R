@@ -90,3 +90,23 @@ test_that("preserves other object attributes", {
   result <- update_numbers(fc, big.mark = ",")
   expect_equal(attributes(result)[names(original_attrs)], original_attrs)
 })
+
+test_that("pluralize_text handles singular, plural, zero, NA, and literal braces", {
+  df <- tibble::tibble(n = c(0L, 1L, 3L), N = c(4L, 4L, 4L), perc = c("0.00", "25.00", "75.00"))
+  expect_equal(
+    pluralize_text("{label}\n {n} ({perc}%)", df, "patient{?s} {?was/were} excluded"),
+    c("patients were excluded\n0 (0.00%)", "patient was excluded\n1 (25.00%)", "patients were excluded\n3 (75.00%)")
+  )
+  expect_equal(
+    pluralize_text("{label}\n {n} ({perc}%)", df[1, ], "Cohort {A}"),
+    "Cohort {A}\n0 (0.00%)"
+  )
+  expect_equal(
+    pluralize_text("{label}\n {n}", df[2, ], NA_character_),
+    "NA\n1"
+  )
+  expect_equal(
+    pluralize_label("patient{?s}", df),
+    c("patients", "patient", "patients")
+  )
+})
